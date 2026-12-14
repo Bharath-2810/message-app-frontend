@@ -10,14 +10,21 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchMessages = async () => {
       try {
+        setError("");
         const res = await axios.get(API_URL);
         setMessages(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
         console.error("Failed to fetch messages:", err);
+        setError("Failed to load messages. The server may be waking up—please refresh in a moment.");
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -25,12 +32,14 @@ function App() {
   }, []);
 
   const sendMessage = async () => {
+    if (submitting) return;
     if (!name.trim() || !message.trim()) {
       alert("Enter your name and message!");
       return;
     }
 
     try {
+      setSubmitting(true);
       const res = await axios.post(API_URL, {
         name: name.trim(),
         message: message.trim()
@@ -40,6 +49,8 @@ function App() {
     } catch (err) {
       console.error("Failed to send message:", err);
       alert("Failed to save message. Make sure the backend server is running.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -97,9 +108,15 @@ function App() {
         onChange={(e) => setMessage(e.target.value)}
       />
 
-      <button onClick={sendMessage}>Send Message</button>
+      <button onClick={sendMessage} disabled={submitting}>
+        {submitting ? "Sending..." : "Send Message"}
+      </button>
 
       <h2>Messages</h2>
+
+      {loading && <p>Loading messages...</p>}
+      {error && <p style={{ color: "#e74c3c" }}>{error}</p>}
+      {!loading && !error && messages.length === 0 && <p>No messages yet.</p>}
 
       {messages.map((msg) => (
         <div className="message" key={msg._id}>
